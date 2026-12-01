@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from matplotlib.image import imread
 
 
 class DataAnalyzer:
@@ -55,6 +56,32 @@ class DataAnalyzer:
     def image_statistics(pixels):
         """이미지 배열 전체의 픽셀 평균과 모집단 표준편차를 계산한다."""
         return np.mean(pixels, dtype=np.float64), np.std(pixels, dtype=np.float64)
+
+    def add_image_features(self, max_images=None):
+        """상품별 JPG의 픽셀 통계 두 개를 거래 행에 추가하고 미연결 행은 결측으로 둔다."""
+        if self.df is None:
+            raise ValueError("이미지 피처를 추가하려면 먼저 load_data()를 호출하세요.")
+        if max_images is not None and max_images < 0:
+            raise ValueError("max_images는 0 이상이어야 합니다.")
+
+        article_ids = self.df["article_id"]
+        image_dir = self.data_path / "images"
+        features = []
+        if image_dir.is_dir():
+            # 상품마다 이미지 크기가 다르므로 파일별로 읽고 픽셀은 배열 연산으로 집계한다.
+            for article_id in article_ids.dropna().unique():
+                if max_images is not None and len(features) >= max_images:
+                    break
+                path = image_dir / article_id[:3] / f"{article_id}.jpg"
+                if path.is_file():
+                    features.append((article_id, *self.image_statistics(imread(path))))
+
+        by_article = pd.DataFrame(
+            features, columns=["article_id", "image_mean", "image_std"]
+        ).set_index("article_id").astype("float64")
+        self.df["image_mean"] = article_ids.map(by_article["image_mean"])
+        self.df["image_std"] = article_ids.map(by_article["image_std"])
+        return self.df
 
     def detect_outliers(self, column, threshold=1.5):
         # IQR 기반 이상치 탐지
