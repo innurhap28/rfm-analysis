@@ -201,8 +201,8 @@ seaborn
 저장소 복제:
 
 ```bash
-git clone [Repository URL]
-cd [Repository Name]
+git clone https://github.com/innurhap28/rfm-analysis.git
+cd rfm-analysis
 ```
 
 가상환경 생성 및 활성화:
@@ -219,22 +219,28 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-원본 CSV 세 개를 `data/raw/`에 배치한다. 상품 이미지가 있으면 H&M의 폴더 구조를 유지해 `data/raw/images/`에 둔다.
+원본 CSV 세 개를 `data/raw/`에 배치한다. 이미지 분석까지 재현하려면 H&M 원본 JPG를 `data/raw/images/<article_id 앞 세 자리>/<article_id>.jpg`에 둔다. 이미지가 없는 거래 행은 `image_mean`과 `image_std`가 결측으로 남는다. CSV만 준비해도 통계와 RFM 분석을 실행할 수 있다.
 
-저장소 루트에서 거래 표본 로딩과 전체 RFM 계산을 확인한다.
+저장소 루트에서 거래 표본의 전처리와 전체 RFM 계산을 확인한다.
 
 ```bash
 python - <<'PYTHON'
 from src.pipeline import DataAnalyzer
 
 analyzer = DataAnalyzer("data/raw")
-print(analyzer.load_data(nrows=100_000).shape)
+analyzer.load_data(nrows=100_000)
+analyzer.handle_missing_values(strategy="group_median")
+analyzer.add_text_features()
+sample = analyzer.add_image_features(max_images=100)
+print(sample[["word_count", "image_mean", "image_std"]].notna().sum())
 rfm = analyzer.calculate_rfm(chunksize=2_000_000)
 print(rfm["segment"].value_counts())
 PYTHON
 ```
 
-Jupyter 호환 환경에서 [분석 노트북](notebooks/analysis_report.ipynb)을 열고 프로젝트의 Python 환경을 선택한 뒤 모든 셀을 순서대로 실행한다. EDA는 CSV의 첫 10만 행(2018-09-20~22)으로 빠르게 재현하고, RFM과 월별 거래량은 원본 전체를 나눠 읽는다.
+VS Code의 Jupyter 확장이나 Jupyter 호환 환경에서 [분석 노트북](notebooks/analysis_report.ipynb)을 연다. 프로젝트의 `.venv`를 커널로 선택하고 `Run All`을 실행한다. 환경에서 커널 설치를 요청하면 `.venv`에서 `python -m pip install ipykernel`을 실행한다.
+
+EDA는 CSV 첫 10만 행(2018-09-20~22)을 대상으로 한다. 이미지 셀은 이 표본의 상품 중 실제 파일이 있는 상품을 최대 100개 읽고, 이미지가 연결된 상품 수와 거래 행 수를 출력한다. RFM과 월별 거래량은 전체 기간의 CSV를 분할해 집계한다.
 
 ---
 
