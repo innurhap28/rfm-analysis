@@ -5,7 +5,7 @@
 이커머스 데이터(수치, 텍스트, 범주, 날짜, 이미지 배열)를 통합 전처리하는 OOP 파이프라인을 구축하고, EDA 및 RFM 고객 세분화를 수행하여 데이터 기반 비즈니스 전략을 도출한다.
 
 ### 핵심 구현 목표
-- **멀티모달 벡터 연산**: 외부 이미지/NLP 라이브러리 없이 `NumPy` 배열 연산만으로 이미지 통계량(Mean, Std) 및 텍스트 파생 변수 추출
+- **멀티모달 벡터 연산**: NumPy 배열 연산으로 이미지 픽셀 평균·표준편차를 계산하고, Pandas 문자열 연산으로 상품명 단어 수를 추출
 - **파이프라인 모듈화**: `DataAnalyzer` 클래스 설계 (`load_data`, `handle_missing_values`, `detect_outliers`, `calculate_rfm`)
 - **EDA 및 시각화**: 그룹별 결측치 대치, IQR 이상치 탐지 전후 비교, 필수 6종 차트(히스토그램, 박스플롯, 막대그래프, 히트맵, 산점도, 라인차트) 구현
 - **RFM 세분화**: 고객을 4개 이상 세그먼트로 분류하고 비즈니스 인사이트 3가지 이상 도출
@@ -14,7 +14,7 @@
 
 ## 2. 데이터셋
 
-H&M Group이 제공한 H&M Personalized Fashion Recommendations 데이터셋을 사용한다. 구매 기록에 고객·상품 정보와 상품 이미지를 연결해 분석한다. 고객·상품 정보를 결합한 EDA 표본은 10만 행, 9열이다. [Kaggle 데이터 출처](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data)
+H&M Group이 제공한 H&M Personalized Fashion Recommendations 데이터셋을 사용한다. 구매 기록에 고객·상품 정보와 상품 이미지를 연결해 분석한다. 전체 거래 기간에서 무작위로 뽑아 고객·상품 정보를 결합한 EDA 표본은 10,000행, 9열이다. [Kaggle 데이터 출처](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data)
 
 - `transactions_train.csv` — 고객별 상품 구매 기록
 - `customers.csv` — 고객 연령과 멤버십 정보
@@ -35,9 +35,12 @@ H&M Group이 제공한 H&M Personalized Fashion Recommendations 데이터셋을 
 rfm-analysis/
 ├── .venv/                      # Python 가상환경 (Git 제외)
 ├── data/
-│   └── raw/                    # 원본 데이터 (Git 제외)
+│   ├── raw/                    # 원본 데이터 (Git 제외)
+│   └── processed/              # EDA 표본·이미지 캐시 (Git 제외)
 ├── docs/
 │   └── dataset.md              # 데이터셋 상세 명세
+├── scripts/
+│   └── sample_data.py           # 전체 거래에서 EDA 표본 추출
 ├── src/
 │   └── pipeline.py             # DataAnalyzer 클래스 모듈
 ├── notebooks/
@@ -135,34 +138,22 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-원본 CSV 세 개를 `data/raw/`에 배치한다. 이미지 분석도 실행하려면 H&M 원본 JPG를 `data/raw/images/` 아래에 둔다. [이미지 폴더 구조](docs/dataset.md#데이터-연결-구조)
+1. Kaggle에서 받은 `transactions_train.csv`, `customers.csv`, `articles.csv`를 `data/raw/`에 둔다. 상품 JPG는 `data/raw/images/` 아래에 원본 하위 폴더 구조를 유지해 둔다. [공식 Kaggle 데이터](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data) · [이미지 폴더 구조](docs/dataset.md#데이터-연결-구조)
+2. 저장소 루트에서 아래 명령을 실행한다. 전체 거래 CSV를 청크로 읽고 seed=42로 뽑은 10,000행을 `data/processed/transactions_sample.csv`에 저장한다.
 
-저장소 루트에서 거래 표본의 전처리와 전체 RFM 계산을 확인한다.
+   ```bash
+   python scripts/sample_data.py
+   ```
 
-```bash
-python - <<'PYTHON'
-from src.pipeline import DataAnalyzer
+3. VS Code의 Jupyter 확장이나 Jupyter 호환 환경에서 [분석 노트북](notebooks/analysis_report.ipynb)을 연다. 프로젝트의 `.venv`를 커널로 선택하고 `Run All`을 실행한다. 커널 설치가 필요하면 `.venv`에서 `python -m pip install ipykernel`을 실행한다.
 
-analyzer = DataAnalyzer("data/raw")
-analyzer.load_data(nrows=100_000)
-analyzer.handle_missing_values(strategy="group_median")
-analyzer.add_text_features()
-sample = analyzer.add_image_features(max_images=100)
-print(sample[["word_count", "image_mean", "image_std"]].notna().sum())
-rfm = analyzer.calculate_rfm(chunksize=2_000_000)
-print(rfm["segment"].value_counts())
-PYTHON
-```
-
-VS Code의 Jupyter 확장이나 Jupyter 호환 환경에서 [분석 노트북](notebooks/analysis_report.ipynb)을 연다. 프로젝트의 `.venv`를 커널로 선택하고 `Run All`을 실행한다. 환경에서 커널 설치를 요청하면 `.venv`에서 `python -m pip install ipykernel`을 실행한다.
-
-EDA는 CSV 첫 10만 행(2018-09-20~22)을 대상으로 한다. 이미지 셀은 이 표본의 상품 중 실제 파일이 있는 상품을 최대 100개 읽고, 이미지가 연결된 상품 수와 거래 행 수를 출력한다. RFM과 월별 거래량은 전체 기간의 CSV를 분할해 집계한다.
+노트북은 표본에 등장하는 상품의 JPG 통계를 계산하고 `data/processed/image_statistics_v1.json`에 저장한다. 같은 JPG의 통계는 다음 실행에서 재사용한다. seed=42 표본에서는 고유 상품 7,751개 중 7,727개(99.69%), 거래 10,000행 중 9,960행(99.60%)에 이미지 피처가 연결됐다. RFM과 월별 비교 통계에는 전체 원본 거래를 사용한다. [데이터 탐색 요약](docs/data_exploration.md)
 
 ---
 
 ## 4. 비즈니스 인사이트
 
-전체 거래 31,788,324행에서 구매 고객 1,362,281명을 분석했다. Recency 기준일은 2020-09-22이고 Monetary 비중은 원본 `price` 합계를 기준으로 한다.
+전체 거래 31,788,324행에서 구매 고객 1,362,281명을 분석했다. Recency 기준일은 2020-09-22이고 Monetary 비중은 원본 `price`의 소수 정밀도를 보존한 합계를 기준으로 한다.
 
 ### 인사이트 1. VIP 유지
 

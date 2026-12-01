@@ -2,7 +2,8 @@
 .venv/
 
 # Dataset
-data/raw
+/data/raw/
+/data/processed/
 
 # Python cache
 __pycache__/
@@ -16,3 +17,6 @@ __pycache__/
 
 # Environment variables
 .env
+
+# Personal study notes
+/STUDY.md
