@@ -66,39 +66,29 @@ class DataAnalyzer:
         return self.df[(self.df[column] < lower) | (self.df[column] > upper)]
 
     def calculate_rfm(
-        self, customer_col="customer_id", date_col="t_dat", amount_col="price",
-        *, reference_date=None, chunksize=None
+        self,
+        customer_col="customer_id",
+        date_col="t_dat",
+        amount_col="price",
+        *,
+        reference_date=None,
+        chunksize=None,
     ):
         """현재 거래 데이터 또는 원본 CSV 전체에서 고객별 RFM을 집계한다."""
+        columns = (customer_col, date_col, amount_col)
         if chunksize is None:
-            batches = (self.df,)
+            if self.df is None:
+                raise ValueError("현재 거래 데이터로 RFM을 계산하려면 먼저 load_data()를 호출하세요.")
+            totals = self._aggregate_rfm((self.df,), *columns)
         else:
-            batches = pd.read_csv(
+            with pd.read_csv(
                 self.data_path / "transactions_train.csv",
-                usecols=[customer_col, date_col, amount_col],
+                usecols=list(columns),
                 dtype={customer_col: "string"},
                 parse_dates=[date_col],
                 chunksize=chunksize,
-            )
-
-        totals = None
-        for batch in batches:
-            valid = batch.dropna(subset=[customer_col, date_col, amount_col])
-            partial = valid.groupby(customer_col, sort=False).agg(
-                last_purchase=(date_col, "max"),
-                frequency=(date_col, "size"),
-                monetary=(amount_col, "sum"),
-            )
-            if totals is None:
-                totals = partial
-            else:
-                totals = pd.concat([totals, partial]).groupby(level=0, sort=False).agg(
-                    last_purchase=("last_purchase", "max"),
-                    frequency=("frequency", "sum"),
-                    monetary=("monetary", "sum"),
-                )
-        if totals is None or totals.empty:
-            raise ValueError("RFM 계산에 사용할 유효 거래가 없습니다.")
+            ) as batches:
+                totals = self._aggregate_rfm(batches, *columns)
 
         last_purchase = totals.pop("last_purchase")
         latest = last_purchase.max().normalize()
@@ -123,4 +113,27 @@ class DataAnalyzer:
             default="Regular",
         )
         totals.attrs["reference_date"] = reference
+        return totals
+
+    @staticmethod
+    def _aggregate_rfm(batches, customer_col, date_col, amount_col):
+        """분할 경계를 넘는 고객의 마지막 거래일, 거래 행 수, 가격 합계를 합친다."""
+        totals = None
+        for batch in batches:
+            valid = batch.dropna(subset=[customer_col, date_col, amount_col])
+            partial = valid.groupby(customer_col, sort=False).agg(
+                last_purchase=(date_col, "max"),
+                frequency=(date_col, "size"),
+                monetary=(amount_col, "sum"),
+            )
+            if totals is None:
+                totals = partial
+            else:
+                totals = pd.concat([totals, partial]).groupby(level=0, sort=False).agg(
+                    last_purchase=("last_purchase", "max"),
+                    frequency=("frequency", "sum"),
+                    monetary=("monetary", "sum"),
+                )
+        if totals is None or totals.empty:
+            raise ValueError("RFM 계산에 사용할 유효 거래가 없습니다.")
         return totals
