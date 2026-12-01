@@ -40,18 +40,18 @@ rfm-analysis/
 ├── docs/
 │   └── dataset.md              # 데이터셋 상세 명세
 ├── scripts/
-│   └── sample_data.py           # 전체 거래에서 EDA 표본 추출
+│   └── sample_data.py          # 전체 거래에서 EDA 표본 추출
 ├── src/
 │   └── pipeline.py             # DataAnalyzer 클래스 모듈
 ├── notebooks/
-│   └── analysis_report.ipynb   # EDA, 통계 분석, 시각화, RFM 분석 리포트
+│   └── analysis_report.ipynb   # EDA, 통계 분석, RFM 분석 리포트
 ├── README.md
 ├── requirements.txt            # 프로젝트 의존성
 └── .gitignore
 ```
 
 ### 개발 환경 및 제약 사항
-- **Python**: 3.8 이상
+- **Python**: 3.15.2
 - **가상환경**: Python `venv`
 - **허용 라이브러리**: `NumPy`, `Pandas`, `Matplotlib`, `Seaborn`
 - **금지 라이브러리**: OpenCV, Pillow, Scikit-learn, NLTK, 자동 EDA 라이브러리(pandas-profiling, sweetviz 등)
@@ -64,8 +64,16 @@ rfm-analysis/
 
 프로젝트 루트 디렉토리에서 실행한다.
 
+macOS / Linux:
+
 ```bash
 python3 -m venv .venv
+```
+
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
 ```
 
 **2. 가상환경 활성화**
@@ -94,7 +102,7 @@ pip install -r requirements.txt
 **4. VS Code 인터프리터 설정**
 
 1. VS Code에서 프로젝트 폴더를 연다.
-2. `Cmd + Shift + P`를 눌러 명령 팔레트를 연다.
+2. macOS에서는 `Cmd + Shift + P`, Windows / Linux에서는 `Ctrl + Shift + P`를 눌러 명령 팔레트를 연다.
 3. `Python: Select Interpreter`를 검색한다.
 4. 프로젝트 내부의 `.venv` 가상환경을 선택한다.
 
@@ -126,9 +134,18 @@ cd rfm-analysis
 
 가상환경 생성 및 활성화:
 
+macOS / Linux:
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+```
+
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 ```
 
 라이브러리 설치:
@@ -139,6 +156,7 @@ pip install -r requirements.txt
 ```
 
 1. Kaggle에서 받은 `transactions_train.csv`, `customers.csv`, `articles.csv`를 `data/raw/`에 둔다. 상품 JPG는 `data/raw/images/` 아래에 원본 하위 폴더 구조를 유지해 둔다. [공식 Kaggle 데이터](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data) · [이미지 폴더 구조](docs/dataset.md#데이터-연결-구조)
+
 2. 저장소 루트에서 아래 명령을 실행한다. 전체 거래 CSV를 청크로 읽고 seed=42로 뽑은 10,000행을 `data/processed/transactions_sample.csv`에 저장한다.
 
    ```bash
@@ -155,6 +173,8 @@ pip install -r requirements.txt
 
 전체 거래 31,788,324행에서 구매 고객 1,362,281명을 분석했다. Recency 기준일은 2020-09-22이고 Monetary 비중은 원본 `price`의 소수 정밀도를 보존한 합계를 기준으로 한다.
 
+원본 데이터에는 주문 ID와 수량 컬럼이 없으므로 Frequency는 거래 기록 행 수, Monetary는 제공된 `price`의 합계를 대리지표로 사용한다. 실제 주문 횟수와 총 결제액을 의미하지 않으며, 세그먼트와 비즈니스 인사이트는 해당 관측 기간과 지표 정의를 기준으로 해석한다.
+
 ### 인사이트 1. VIP 유지
 
 - **(근거)** VIP는 340,548명으로 전체의 25.00%이며, 전체 Monetary의 66.82%를 차지한다. 구매 행 수 중앙값은 43건이다.
@@ -169,6 +189,6 @@ pip install -r requirements.txt
 
 ### 인사이트 3. 단일 구매 고객의 두 번째 구매 유도
 
-- **(근거)** New는 16,404명이며, 관측 기간 내 구매 행이 1건이고 마지막 구매 이후 경과일 중앙값이 41일이다.
+- **(근거)** New는 16,404명이며, 관측 기간 내 구매 행이 1건이고 마지막 구매 이후 경과일 중앙값은 41일이다.
 - **(실행)** New 고객에게 구매 상품과 함께 쓰기 좋은 상품을 안내해 두 번째 구매로 이어지는 비율을 높인다.
 - **(검증)** 장기 구매 이력이 있으면 기존 고객의 재유입 여부를 구분하고, 무작위 대조군과 30일 내 추가 구매율을 비교한다.
