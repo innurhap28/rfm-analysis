@@ -169,6 +169,24 @@ pip install -r requirements.txt
 
 ---
 
+### 평가 근거와 실행 결과
+
+원본 명세와 FAIL 사유 9건의 판정은 [평가 대조표](docs/evaluation_review.md)에 정리했다. 실행된 그림과 표는 [결과 중심 HTML](reports/RFM_Report.html), 계산 코드까지 포함한 결과는 [전체 HTML](reports/RFM_Report_Full.html)에서 확인할 수 있다. GitHub에서 HTML 소스가 표시되면 파일을 내려받아 브라우저로 연다.
+
+| 노트북 실행 번호 | 확인할 출력 |
+|---|---|
+| In 1–2 | 표본 크기, 대치 전후 그룹 통계, IQR·Z-score 탐지 건수, 기술통계, Pearson 상관행렬 |
+| In 3 | 첫 그림에 연령 히스토그램과 가격 필터 전후 박스플롯, 둘째 그림에 상관 히트맵과 연령·가격 산점도 |
+| In 4–5 | 이미지 피처 연결률, 원본 전체 RFM 요약, 세그먼트별 고객 수 막대그래프 |
+| In 6 | 원본·표본의 월별 거래 비중 라인차트, 전체 거래 행 수와 RFM Frequency 합의 일치 검증 |
+
+동일한 원본과 표본을 준비한 후 가상환경에서 아래 명령을 실행하면 새 커널이 첫 셀부터 순서대로 실행하고 결과를 노트북에 저장한다. 셀에서 예외가 발생하면 명령이 실패한다.
+
+```bash
+python -m pip install ipykernel nbconvert
+python -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1200 --ExecutePreprocessor.allow_errors=False notebooks/analysis_report.ipynb
+```
+
 ## 4. 비즈니스 인사이트
 
 전체 거래 31,788,324행에서 구매 고객 1,362,281명을 분석했다. Recency 기준일은 2020-09-22이고 Monetary 비중은 원본 `price`의 소수 정밀도를 보존한 합계를 기준으로 한다.
