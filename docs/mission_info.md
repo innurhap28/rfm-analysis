@@ -44,7 +44,7 @@
 - 분석 로직을 `DataAnalyzer`라는 Class로 구현한다.
 - 최소 다음 메서드를 포함한다.
   - `load_data()`
-  - `handle_missing_values()`
+  - `handle_missing()`
   - `detect_outliers()`
   - `calculate_rfm()`
 - 주요 파라미터(예: 이상치 임계값, 결측치 대치 전략)는 메서드의 인자로 받도록 설계한다.
@@ -162,7 +162,7 @@ class DataAnalyzer:
         # 데이터 로드 로직
         pass
 
-    def handle_missing_values(self, strategy='group_mean', group_col=None):
+    def handle_missing(self, strategy='group_mean', group_col=None):
         # 결측치 처리 로직
         pass
 

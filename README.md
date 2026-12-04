@@ -6,7 +6,7 @@
 
 ### 핵심 구현 목표
 - **멀티모달 벡터 연산**: NumPy 배열 연산으로 이미지 픽셀 평균·표준편차를 계산하고, Pandas 문자열 연산으로 상품명 단어 수를 추출
-- **파이프라인 모듈화**: `DataAnalyzer` 클래스 설계 (`load_data`, `handle_missing_values`, `detect_outliers`, `calculate_rfm`)
+- **파이프라인 모듈화**: `DataAnalyzer` 클래스 설계 (`load_data`, `handle_missing`, `detect_outliers`, `calculate_rfm`)
 - **EDA 및 시각화**: 그룹별 결측치 대치, IQR 이상치 탐지 전후 비교, 필수 6종 차트(히스토그램, 박스플롯, 막대그래프, 히트맵, 산점도, 라인차트) 구현
 - **RFM 세분화**: 고객을 4개 이상 세그먼트로 분류하고 비즈니스 인사이트 3가지 이상 도출
 

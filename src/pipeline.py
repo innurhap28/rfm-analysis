@@ -38,7 +38,7 @@ class DataAnalyzer:
         ).merge(articles, on="article_id", how="left", validate="many_to_one")
         return self.df
 
-    def handle_missing_values(
+    def handle_missing(
         self, strategy="group_mean", group_col="club_member_status", column="age"
     ):
         """그룹 통계로 결측치를 채우고 통계가 없는 그룹은 전체 통계를 사용한다."""
